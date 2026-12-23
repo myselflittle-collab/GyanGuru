@@ -76,7 +76,7 @@ export default function App() {
     const p = pathRef.current, a = avRef.current
     if (!p || !a) return
     const pt = p.getPointAtLength(s)
-    a.setAttribute('transform', `translate(${pt.x - 46} ${pt.y - 104})`)
+    a.setAttribute('transform', `translate(${pt.x - 108} ${pt.y - 112})`)
   }
   useEffect(() => {
     const target = lenAt.current[stage]
@@ -193,12 +193,12 @@ export default function App() {
               <path ref={pathRef} d={ROUTE} className="road" />
               {PTS.map(([x, y], i) => (
                 <g key={i} className={'ms' + (stage === i ? ' on' : '') + (stage > i ? ' done' : '')} transform={`translate(${x} ${y})`} style={{ '--d': 300 + i * 80 + 'ms' }}>
-                  <image href={STAGES[i][1]} x="-62" y="-150" width="124" height="124" />
+                  <image href={STAGES[i][1]} x="-52" y="-160" width="124" height="124" />
                   <circle r="18" />
                   <text y="6" textAnchor="middle">{stage > i ? '✓' : i + 1}</text>
                 </g>
               ))}
-              <g ref={avRef} className="avatar"><image href={art('route-avatar')} width="92" height="92" /></g>
+              <g ref={avRef} className="avatar"><image href={art("route-avatar")} width="115" height="115" /></g>
             </svg>
             <ol className="ms-list">
               {STAGES.map(([name], i) => (
