@@ -86,7 +86,7 @@ export default function PlaneJourney() {
           gsap.to(plane, { x: gsap.utils.interpolate(end.x, finale.x, Math.min(1, k * 1.6)) - 26, y: gsap.utils.interpolate(end.y, finale.y, Math.min(1, k * 1.6)) - 22, rotation: gsap.utils.interpolate(lastAng, 0, k), duration: 0.5, overwrite: true })
           gsap.to(plane.querySelector('.shape'), { scaleY: k < 0.5 ? 1 : 1 - (k - 0.5) * 2, opacity: k < 0.65 ? 1 : 0, duration: 0.3, overwrite: true })
           gsap.to(plane.querySelector('.star'), { scale: k < 0.6 ? 0 : (k - 0.6) / 0.4, rotation: k * 90, opacity: k < 0.6 ? 0 : 1, duration: 0.3, overwrite: true })
-          gsap.to(plane.querySelector('.pulse'), { scale: k > 0.8 ? 1 + (k - 0.8) * 10 : 0, opacity: k > 0.8 ? 1 - (k - 0.8) * 4.5 : 0, duration: 0.3, overwrite: true })
+          gsap.to(plane.querySelector('.pulse'), { scale: k > 0.8 ? 0.3 + (k - 0.8) * 3.5 : 0, opacity: k > 0.8 ? 1 - (k - 0.8) * 3 : 0, duration: 0.3, overwrite: true })
           document.querySelector('.foot')?.dispatchEvent(new CustomEvent('awaken', { detail: { k, x: finale.x, y: finale.y - (document.querySelector('.foot').getBoundingClientRect().top + scrollY - (page.getBoundingClientRect().top + scrollY)) } }))
         } else {
           gsap.set(plane.querySelector('.shape'), { scaleY: 1, opacity: 1 }); gsap.set(plane.querySelector('.star'), { scale: 0, opacity: 0 })

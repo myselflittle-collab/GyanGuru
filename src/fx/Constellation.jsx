@@ -70,14 +70,14 @@ export default function Constellation() {
       }
       for (const p of near) { ctx.strokeStyle = `rgba(255,181,46,${0.18 * p.glow})`; ctx.beginPath(); ctx.moveTo(mouse.x, mouse.y); ctx.lineTo(p.x + p.dx, p.y + p.dy); ctx.stroke() }
       for (const p of P) {
-        const a = Math.min(1, p.o + p.glow * 0.5)
+        const a = Math.min(1, p.o + p.glow * 0.5) * (p.y < 230 ? 0.6 : 1)   // 40% quieter behind the newsletter/nav text
         if (p.sym) { if (p.glow > 0.05) drawSym(p, 0.15 + p.glow * 0.7); else drawSym(p, 0.08) }
         ctx.fillStyle = `rgba(${p.c},${a})`; ctx.beginPath(); ctx.arc(p.x + p.dx, p.y + p.dy, p.r + p.glow * 2, 0, 6.283); ctx.fill()
       }
       if (bookT > 0) {
-        const t = (now - bookT) / 2600
+        const t = (now - bookT) / 3300
         if (t < 1) {
-          const a = Math.sin(Math.min(1, t) * Math.PI), sc = 0.9 + t * 0.15, cy = wake.y - 150
+          const a = t < 0.25 ? t / 0.25 : t > 0.75 ? (1 - t) / 0.25 : 1, sc = 0.9 + t * 0.15, cy = wake.y - 150
           ctx.lineWidth = 1.2; ctx.strokeStyle = `rgba(255,214,140,${0.55 * a})`; ctx.beginPath()
           for (const [i, j] of BOOKL) { const [x1, y1] = BOOK[i], [x2, y2] = BOOK[j]; ctx.moveTo(wake.x + x1 * sc, cy + y1 * sc); ctx.lineTo(wake.x + x2 * sc, cy + y2 * sc) }
           ctx.stroke(); ctx.fillStyle = `rgba(255,236,190,${0.9 * a})`

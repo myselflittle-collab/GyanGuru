@@ -25,7 +25,7 @@ export function initScenes(root) {
     intro.from(h.words, { yPercent: 115, duration: 0.85, stagger: 0.12, ease: 'power4.out' }, 0.1)
       .fromTo('.hero h1 .v span', { letterSpacing: '-0.075em' }, { letterSpacing: '-0.045em', duration: 1.1, ease: 'power3.out' }, 0.34)
       .to('.hero h1 .v .ln, .hero h1 .ln.v', { y: -6, duration: 0.18, ease: 'power2.out' }, 1.0).to('.hero h1 .ln.v', { y: 0, duration: 0.5, ease: 'back.out(3)' }, 1.18)
-      .fromTo('.hero-art', { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.95, ease: 'expo.out' }, 0.35)
+      .fromTo('.hero-art', { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.95, ease: 'expo.out' }, 0.2)
       .from('.hero .lead', { y: 20, opacity: 0, duration: 0.6 }, 0.5)
       .from('.hero .row > *', { y: 16, opacity: 0, duration: 0.5, stagger: 0.09 }, 0.65)
       .from('.hero .note', { opacity: 0, duration: 0.4 }, 0.8)
@@ -87,11 +87,11 @@ export function initScenes(root) {
     /* 08 learning process: a four-frame comic */
     lines('.how h2')
     root.querySelectorAll('.how-step').forEach((s, i) => {
-      gsap.timeline({ scrollTrigger: { trigger: '.how-row', start: 'top 95%', once: true }, delay: i * 0.12 })
-        .from(s.querySelector('img'), { y: 24, rotation: [-3, 3, -2, 2][i], scale: 0.96, opacity: 0, duration: 0.5, ease: 'power3.out' })
+      gsap.timeline({ scrollTrigger: { trigger: '.how-row', start: 'top 95%', once: true }, delay: i * 0.08 })
+        .from(s.querySelector('img'), { y: 12, rotation: [-2, 2, -1.5, 1.5][i], duration: 0.4, ease: 'power3.out' })   // art stays visible; only its pose settles
         .fromTo(s.querySelector('.prop'), { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2)' }, 0.35)
-        .from(s.querySelector('h3'), { y: 14, opacity: 0, duration: 0.45 }, 0.1)
-        .from(s.querySelectorAll('p'), { y: 10, opacity: 0, duration: 0.4 }, 0.18)
+        .from(s.querySelector('h3'), { y: 10, duration: 0.4 }, 0.05)
+        .from(s.querySelectorAll('p'), { y: 8, duration: 0.4 }, 0.1)
     })
     const hp = root.querySelector('.how-line path')
     if (hp) { const L = hp.getTotalLength(); gsap.fromTo(hp, { strokeDasharray: '2 9', strokeDashoffset: 0, opacity: 0 }, { opacity: 1, duration: 0.01, scrollTrigger: { trigger: '.how-row', start: 'top 95%', once: true } }); gsap.fromTo('.how-line', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', ease: 'none', scrollTrigger: { trigger: '.how-row', start: 'top 80%', end: 'center 50%', scrub: 0.6 } }) }

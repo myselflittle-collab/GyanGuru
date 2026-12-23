@@ -562,3 +562,14 @@ html.js .scholar[data-reveal].in img { clip-path: inset(0 0 0 0); }
 .study-card { color: #16161D; }
 .study-card > b { color: #16161D; }
 @media (min-width: 1024px) { .route-in { position: relative; } .study-card { position: absolute; right: 32px; bottom: 40px; width: 400px; margin: 0; z-index: 3; } }
+/* round 2 */
+.how { padding-top: 88px; padding-bottom: 88px; }
+.cd-panel { padding: 24px 24px 40px; }
+.cd-cover { aspect-ratio: auto; height: 200px; }
+.syl button { font-size: 15px; }
+.syl li p { transition: max-height 250ms ease, padding 250ms ease; }
+.cd-buy { min-height: 88px; margin: 28px -24px -40px; padding: 16px 24px 20px; box-sizing: border-box; }
+.foot .outline { -webkit-text-stroke: 1px rgba(255, 255, 255, .32); }
+.plane .star { left: -14px; top: -18px; width: 80px; height: 80px; }
+.plane .pulse { width: 280px; height: 280px; margin: -140px 0 0 -140px; }
+html.gsap .how-row .how-step, html.js.gsap .how-row .how-step { opacity: 1; transform: none; transition: none; }
