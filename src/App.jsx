@@ -1,101 +1,352 @@
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Sparkles } from 'lucide-react'
+import { art, COURSES, FAQ, FILTERS, GOALS, MENTORS, QUOTES, rupee, STAGES, WINS } from './data.js'
+import { useReveal } from './useReveal.js'
 
-const COURSES = [
-  { id: 1, group: 'Exams', tag: 'Exams · Live', title: 'JEE Main + Advanced Complete Course', meta: '11 months · 3 live classes a week · Physics, Chemistry, Maths', price: 24999, tint: '#DCD7FB', big: true, icon: 'M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
-  { id: 2, group: 'Exams', tag: 'Exams', title: 'NEET Biology Crash Course', meta: '12 weeks · Recorded + weekly tests', price: 6499, tint: '#C8F0DC', icon: 'M7 3c5 4 5 14 10 18M17 3C12 7 12 17 7 21M8 7h8M8 17h8M7 12h10' },
-  { id: 3, group: 'Skills', tag: 'Skills', title: 'Python for Beginners', meta: '8 weeks · Projects included', price: 3999, tint: '#FFE2BD', icon: 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16' },
-  { id: 4, group: 'School', tag: 'School', title: 'Class 10 Maths Board Prep', meta: '6 months · Live + doubt chat', price: 4999, tint: '#FFD6D6', icon: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5' },
-  { id: 5, group: 'Skills', tag: 'Skills', title: 'Spoken English Confidence', meta: '6 weeks · Small groups', price: 2499, tint: '#D6ECFF', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8M8 13h5' },
-  { id: 6, group: 'Skills', tag: 'Skills · Live', title: 'Full-Stack Web Development Bootcamp', meta: '16 weeks · HTML, CSS, React, Node · Portfolio projects', price: 19999, tint: '#E6E2FB', wide: true, icon: 'M3 4h18v12H3zM8 20h8M12 16v4M7 9l2 2-2 2M12 13h4' },
-]
-const TABS = ['All', 'School', 'Exams', 'Skills']
-const GURUS = [
-  { init: 'AM', name: 'Prof. Arjun Mehta', sub: 'Physics · JEE', tint: '#E6E2FB' },
-  { init: 'SP', name: 'Dr. Sneha Patnaik', sub: 'Biology · NEET', tint: '#C8F0DC' },
-  { init: 'RN', name: 'Rahul Nanda', sub: 'Coding · Web development', tint: '#FFE2BD' },
-]
-const rupee = (n) => '₹' + n.toLocaleString('en-IN')
+const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-function Icon({ d, size = 24, w = 1.8 }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+function Logo() {
+  return (
+    <svg width="38" height="34" viewBox="0 0 44 38" aria-hidden="true">
+      <path d="M3 8c7-3 13-2 19 3v24c-6-5-12-6-19-3z" fill="#5B4BDB" />
+      <path d="M41 8c-7-3-13-2-19 3v24c6-5 12-6 19-3z" fill="#16161D" />
+      <path d="M26 21l5-6 4 4 4-7" fill="none" stroke="#FF9F1C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
+// hand-drawn saffron "breakthrough" underline
+const Underline = ({ className }) => (
+  <svg className={'uline ' + (className || '')} viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M4 16 C 60 6, 120 20, 180 11 S 270 6, 296 13" />
+  </svg>
+)
+
+// SVG route through four milestone points (viewBox 1000 x 420)
+const ROUTE = 'M60 360 C 160 360, 170 250, 270 250 S 400 330, 470 220 S 560 90, 680 150 S 840 200, 900 70'
+const PTS = [[270, 250], [470, 220], [680, 150], [900, 70]]
+
 export default function App() {
-  const [tab, setTab] = useState('All')
-  const [streak, setStreak] = useState(5)
+  const [filter, setFilter] = useState('all')
+  const [shown, setShown] = useState('all')
+  const [fading, setFading] = useState(false)
+  const [goal, setGoal] = useState('jee')
+  const [hours, setHours] = useState(2)
+  const [stage, setStage] = useState(0)
+  const [q, setQ] = useState(0)
+  const [faq, setFaq] = useState(0)
+  const [demo, setDemo] = useState({ name: '', goal: 'JEE', slot: 'Saturday · 10:00 AM' })
   const [sent, setSent] = useState(false)
-  const shown = tab === 'All' ? COURSES : COURSES.filter((c) => c.group === tab)
+  const [sending, setSending] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [mbar, setMbar] = useState(false)
+  const pathRef = useRef(null)
+  const avRef = useRef(null)
+  const lenAt = useRef([])
+  const avPos = useRef(0)
+  useReveal([shown])
+
+  useEffect(() => {
+    const f = () => { setScrolled(window.scrollY > 10); setMbar(window.scrollY > 700) }
+    f(); window.addEventListener('scroll', f, { passive: true })
+    return () => window.removeEventListener('scroll', f)
+  }, [])
+
+  // course filter: fade out 100ms, swap, fade in 180ms
+  const pickFilter = (f) => {
+    if (f === filter) return
+    setFilter(f); setFading(true)
+    setTimeout(() => { setShown(f); setFading(false) }, reduced() ? 0 : 110)
+  }
+  const list = shown === 'all' ? COURSES : COURSES.filter((c) => c.cat === shown)
+
+  // learning route: find where each milestone sits along the path
+  useLayoutEffect(() => {
+    const p = pathRef.current
+    if (!p) return
+    const L = p.getTotalLength()
+    lenAt.current = PTS.map(([x, y]) => {
+      let best = 0, bd = 1e9
+      for (let s = 0; s <= L; s += 4) { const pt = p.getPointAtLength(s); const d = (pt.x - x) ** 2 + (pt.y - y) ** 2; if (d < bd) { bd = d; best = s } }
+      return best
+    })
+    place(lenAt.current[0]); avPos.current = lenAt.current[0]
+  }, [])
+  const place = (s) => {
+    const p = pathRef.current, a = avRef.current
+    if (!p || !a) return
+    const pt = p.getPointAtLength(s)
+    a.setAttribute('transform', `translate(${pt.x - 46} ${pt.y - 104})`)
+  }
+  useEffect(() => {
+    const target = lenAt.current[stage]
+    if (target == null) return
+    const from = avPos.current
+    if (reduced()) { place(target); avPos.current = target; return }
+    let raf, t0
+    const step = (t) => {
+      if (!t0) t0 = t
+      const k = Math.min(1, (t - t0) / 700)
+      const e = 1 - Math.pow(1 - k, 3)
+      const s = from + (target - from) * e
+      place(s); avPos.current = s
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [stage])
+
+  const G = GOALS[goal]
+  const weekly = Math.round(hours * 5 * 10) / 10
+  const weeksFor = (i) => Math.max(1, Math.round(G.weeks[i] * (2 / hours)))
+  const totalWeeks = G.weeks.reduce((a, _, i) => a + weeksFor(i), 0)
+  const goCourses = () => { pickFilter(G.cat); document.getElementById('courses')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }) }
+
+  const submit = (e) => {
+    e.preventDefault()
+    if (!demo.name.trim()) return
+    setSending(true)
+    setTimeout(() => { setSending(false); setSent(true) }, 700)
+  }
 
   return (
     <div className="page">
-      <header className="wrap top">
-        <a href="#" className="brand"><span className="mark"><Icon d="M12 4l8 16H4z" size={16} w={2.4} /></span>GyanGuru</a>
-        <nav className="nav"><a href="#courses">Courses</a><a href="#hero">Live batches</a><a href="#gurus">Mentors</a><a href="#demo">Results</a></nav>
-        <a href="#courses" className="pill violet">Start learning</a>
+      <a className="skip" href="#courses">Skip to courses</a>
+      <header className={'top' + (scrolled ? ' scrolled' : '')}>
+        <div className="wrap top-in">
+          <a href="#" className="brand"><Logo /><span>GyanGuru</span></a>
+          <nav className="nav" aria-label="Main"><a href="#courses">Courses</a><a href="#live">Live classes</a><a href="#mentors">Mentors</a><a href="#stories">Student stories</a></nav>
+          <div className="top-r"><a href="#" className="login">Log in</a><a href="#demo" className="btn sm">Free demo <ArrowUpRight size={16} /></a></div>
+        </div>
       </header>
 
-      <section id="hero" className="wrap bento">
-        <div className="card dark hero">
-          <span className="badge">New batches every Monday</span>
-          <h1>Learn from gurus who <em>get results.</em></h1>
-          <p>Live coaching and self-paced courses for school, competitive exams and job skills, with doubt-solving every day.</p>
-          <div className="row"><a href="#courses" className="pill saffron">Explore courses</a><a href="#demo" className="pill ghost">Free demo class</a></div>
-        </div>
-        <div className="card violet-card live">
-          <div>
-            <span className="kicker">Live now</span>
-            <h3>JEE Physics: Rotational Motion</h3>
-            <small>with Prof. Arjun Mehta · Batch A</small>
+      {/* HERO */}
+      <section className="hero">
+        <div className="wrap hero-in">
+          <div className="hero-copy">
+            <p className="kicker l1">Live learning. Real understanding.</p>
+            <h1><span className="ln"><span className="l2">Big dreams.</span></span><span className="ln v"><span className="l3">Small breakthroughs.</span></span></h1>
+            <Underline className="hero-ul" />
+            <p className="lead l4">Every great achievement starts with that one moment when it all makes sense. Expert mentors, live classes and personalised learning paths for school, competitive exams and real-world skills.</p>
+            <div className="row l5"><a href="#courses" className="btn">Find my course <ArrowUpRight size={17} /></a><a href="#demo" className="btn ghost">Try a free class</a></div>
+            <p className="note l5">No payment required for your first demo.</p>
           </div>
-          <button className="play" aria-label="Join live class"><svg width="70" height="70" viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="31" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="5" /><circle cx="35" cy="35" r="31" fill="none" stroke="#FF9F1C" strokeWidth="5" strokeDasharray="140 200" strokeLinecap="round" transform="rotate(-90 35 35)" /><path d="M29 24l15 11-15 11z" fill="#fff" /></svg></button>
+          <div className="hero-art"><img src={art('hero')} alt="Two students and a mentor around a giant open notebook, with physics and maths drawings around them" /></div>
         </div>
-        <div className="card mint">
-          <Icon d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          <h4>Daily doubt-solving</h4>
-          <p>Ask in chat, get answers from mentors.</p>
-        </div>
-        <button className="card peach streak" onClick={() => setStreak((s) => (s >= 7 ? 1 : s + 1))} aria-label="Add a day to your streak">
-          <div className="dots">{Array.from({ length: 7 }, (_, i) => <span key={i} className={i < streak ? 'on' : ''} />)}</div>
-          <h4>Keep your streak · {streak} days</h4>
-          <p>Practice tests that adapt to you. Tap to log today.</p>
-        </button>
       </section>
 
-      <section id="courses" className="wrap">
-        <div className="head"><h2>Popular courses</h2>
-          <div className="tabs">{TABS.map((t) => <button key={t} className={'tab' + (t === tab ? ' on' : '')} onClick={() => setTab(t)}>{t}</button>)}</div>
+      {/* LIVE STRIP */}
+      <div id="live" className="live">
+        <div className="wrap live-in">
+          <span className="dot-live"><i /> Live now</span>
+          <b>Physics: Laws of Motion</b><span className="dim">JEE Foundation · Arjun Mehta</span>
+          <a href="#demo" className="btn light sm">Join class <ArrowUpRight size={15} /></a>
+          <span className="next"><Clock size={15} /> Next: NEET Biology · 6:30 PM</span>
+          <span className="sample">Sample schedule</span>
         </div>
-        <div className="courses">
-          {shown.map((c) => (
-            <article key={c.id} className={'course' + (tab === 'All' && c.big ? ' big' : '') + (tab === 'All' && c.wide ? ' wide' : '')}>
-              <div className="thumb" style={{ background: c.tint }}><span>{c.tag}</span><Icon d={c.icon} size={52} w={1.5} /></div>
-              <h3>{c.title}</h3>
-              <p>{c.meta}</p>
-              <div className="course-foot"><b>{rupee(c.price)}</b><a href="#demo">View curriculum →</a></div>
+      </div>
+
+      {/* COURSES */}
+      <section id="courses" className="wrap courses-sec">
+        <div className="head" data-reveal>
+          <div><h2>Find your next <span className="ul-wrap">breakthrough.<Underline /></span></h2><p>Prepare for an exam, strengthen your foundations or discover a skill that takes you further.</p></div>
+        </div>
+        <div className="filters" role="tablist" aria-label="Course categories">
+          {FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => pickFilter(k)}>{l}</button>)}
+          <span className="count" aria-live="polite">{list.length} {list.length === 1 ? 'course' : 'courses'}</span>
+        </div>
+        <div className={'grid' + (fading ? ' fading' : '')}>
+          {list.map((c, i) => (
+            <article key={shown + c.id} className="course" data-reveal style={{ '--d': i * 60 + 'ms' }}>
+              <div className="cover"><img src={c.img} alt="" loading="lazy" /><span className={'fmt ' + (c.fmt === 'Live batch' ? 'live-f' : '')}>{c.fmt}</span></div>
+              <div className="c-body">
+                <h3>{c.title}</h3>
+                <p>{c.desc}</p>
+                <div className="c-foot"><span className="dur">{c.dur}</span><b>{rupee(c.price)}</b></div>
+                <a href="#demo" className="link">View curriculum <ArrowRight size={16} className="arr" /></a>
+              </div>
             </article>
           ))}
         </div>
       </section>
 
-      <section id="gurus" className="wrap">
-        <h2>Meet your gurus</h2>
-        <div className="gurus">{GURUS.map((g) => (
-          <div key={g.name} className="guru"><span className="ava" style={{ background: g.tint }}>{g.init}</span><div><b>{g.name}</b><small>{g.sub}</small></div></div>
-        ))}</div>
+      {/* LEARNING ROUTE */}
+      <section className="route-sec">
+        <div className="wrap route-in">
+          <div className="route-ctl" data-reveal>
+            <h2>Big goals need a <span className="ul-wrap">clear route.<Underline /></span></h2>
+            <p>Tell us where you want to go. We’ll suggest a starting point and a learning routine.</p>
+            <fieldset><legend>What are you preparing for?</legend>
+              <div className="goal-chips">{Object.entries(GOALS).map(([k, g]) => <button key={k} className={goal === k ? 'on' : ''} aria-pressed={goal === k} onClick={() => { setGoal(k); setStage(0) }}>{g.label}</button>)}</div>
+            </fieldset>
+            <label className="slider"><span>Study time per day <b>{hours < 1 ? `${hours * 60} min` : `${hours} hr`}</b></span>
+              <input type="range" min="0.5" max="4" step="0.5" value={hours} onChange={(e) => setHours(+e.target.value)} />
+              <span className="ticks"><i>30 min</i><i>2 hr</i><i>4 hr</i></span>
+            </label>
+            <div className="route-sum" aria-live="polite"><b>Your {G.label} route</b><span>{weekly} hours across five study days a week · about {totalWeeks} weeks</span></div>
+            <button className="btn saffron" onClick={goCourses}>Find courses for my goal <ArrowRight size={17} className="arr" /></button>
+            <small className="disc">Example route, not a personalised academic assessment or a guarantee of exam performance.</small>
+          </div>
+          <div className="route-map" data-reveal>
+            <svg viewBox="0 0 1000 420" className="map" role="group" aria-label="Learning route with four milestones">
+              <path d={ROUTE} className="road-bg" />
+              <path ref={pathRef} d={ROUTE} className="road" />
+              {PTS.map(([x, y], i) => (
+                <g key={i} className={'ms' + (stage === i ? ' on' : '') + (stage > i ? ' done' : '')} transform={`translate(${x} ${y})`} style={{ '--d': 300 + i * 80 + 'ms' }}>
+                  <image href={STAGES[i][1]} x="-62" y="-150" width="124" height="124" />
+                  <circle r="18" />
+                  <text y="6" textAnchor="middle">{stage > i ? '✓' : i + 1}</text>
+                </g>
+              ))}
+              <g ref={avRef} className="avatar"><image href={art('route-avatar')} width="92" height="92" /></g>
+            </svg>
+            <ol className="ms-list">
+              {STAGES.map(([name], i) => (
+                <li key={name}>
+                  <button className={stage === i ? 'on' : ''} aria-pressed={stage === i} onClick={() => setStage(i)}>
+                    <span className="n">{i + 1}</span>
+                    <span><b>{name}</b><small key={goal + i}>{G.steps[i]}</small><em>{weeksFor(i)} {weeksFor(i) === 1 ? 'week' : 'weeks'}</em></span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </section>
 
-      <section id="demo" className="wrap">
-        <div className="demo">
-          <div><h2>Book a free demo class</h2><p>{sent ? 'Thanks! A mentor will call you within a day. (demo)' : "Tell us what you're preparing for. A mentor will call you within a day."}</p></div>
-          <form onSubmit={(e) => { e.preventDefault(); setSent(true) }}>
-            <label>Your name<input required placeholder="Name" /></label>
-            <label>Preparing for<input placeholder="e.g. NEET 2027" /></label>
-            <button type="submit">{sent ? 'Request sent ✓' : 'Request demo'}</button>
+      {/* MENTORS */}
+      <section id="mentors" className="wrap mentors">
+        <div className="head" data-reveal><h2>Meet the minds behind your breakthroughs.</h2><p>Great teachers don’t just know the answer. They know how to help you find it. <span className="tag">Fictional sample profiles</span></p></div>
+        <div className="m-grid">
+          {MENTORS.map((m, i) => (
+            <article key={m.name} className="mentor" data-reveal style={{ '--d': i * 100 + 'ms' }}>
+              <div className="arch" style={{ background: m.bg }}><img src={m.img} alt={`Illustrated portrait of ${m.name}`} loading="lazy" /></div>
+              <h3>{m.name}</h3><p className="m-sub">{m.sub}</p><p>{m.line}</p>
+              <a href="#demo" className="link">Meet your mentor <ArrowRight size={16} className="arr" /></a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* WINS */}
+      <section id="stories" className="wins">
+        <div className="wrap">
+          <div className="head" data-reveal><h2>Progress worth celebrating.</h2><p>Every learner has a different starting point. Every breakthrough matters. <span className="tag">Illustrative student journeys</span></p></div>
+          <div className="w-grid">
+            {WINS.map((w, i) => (
+              <article key={w.big} className="win" data-reveal style={{ '--tilt': w.tilt + 'deg', '--d': i * 120 + 'ms' }}>
+                <span className="pin" aria-hidden="true" />
+                <div className="big">{w.big}</div><small>{w.label}</small>
+                <h3>{w.title}</h3><p>{w.text}</p>
+                <Sparkles size={22} className="spark" aria-hidden="true" />
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* HOW */}
+      <section className="wrap how">
+        <h2 data-reveal>Your next chapter starts here.</h2>
+        <div className="how-row" data-reveal>
+          <svg className="how-line" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M60 70 C 220 10, 330 120, 470 60 S 760 10, 870 70 S 1080 110, 1150 40" /></svg>
+          {[['how-fit', 'Find your fit.', 'Choose a course that matches your goals and current level.'], ['how-mentor', 'Meet your mentor.', 'Attend a free demo and experience the teaching style.'], ['how-learn', 'Learn actively.', 'Watch, practise, ask questions and go deeper.'], ['how-improve', 'See yourself improve.', 'Review progress and celebrate your milestones.']].map(([img, t, s], i) => (
+            <div key={t} className="how-step" style={{ '--d': 200 + i * 160 + 'ms' }}><img src={art(img)} alt="" loading="lazy" /><h3>{t}</h3><p>{s}</p></div>
+          ))}
+        </div>
+      </section>
+
+      {/* PRICING */}
+      <section className="wrap pricing">
+        <div className="price-card" data-reveal>
+          <h2>Great education.<br />Clear pricing.</h2>
+          <p className="from">Self-paced courses from</p>
+          <div className="amt">₹3,999<Underline /></div>
+          <ul>{['Learn at your own pace', 'Guided lessons and exercises', 'Course-specific resources', 'Doubt support'].map((t) => <li key={t}><Check size={17} />{t}</li>)}</ul>
+          <a href="#courses" className="link">View course fees <ArrowRight size={16} className="arr" /></a>
+        </div>
+        <div className="scholar" data-reveal>
+          <div><h3>Potential shouldn’t have a price barrier.</h3><p>Explore scholarship opportunities and find out whether you qualify for reduced course fees.</p><a href="#faq" className="btn">Explore scholarships <ArrowUpRight size={16} /></a></div>
+          <img src={art('scholar-door')} alt="" loading="lazy" />
+        </div>
+      </section>
+
+      {/* TESTIMONIAL */}
+      <section className="wrap quote-sec">
+        <div className="head" data-reveal><h2>In their own words.</h2><span className="tag">Fictional testimonial examples</span></div>
+        <div className="quote" data-reveal>
+          <img key={'p' + q} className="q-img" src={QUOTES[q].img} alt="" />
+          <div className="q-body">
+            <blockquote key={'q' + q}>“{QUOTES[q].q}”</blockquote>
+            <p className="who">{QUOTES[q].who} · {QUOTES[q].sub}</p>
+            <div className="q-nav">
+              <button aria-label="Previous story" onClick={() => setQ((q + QUOTES.length - 1) % QUOTES.length)}><ChevronLeft size={20} /></button>
+              {QUOTES.map((x, i) => <button key={x.who} className={'thumb' + (q === i ? ' on' : '')} aria-label={`Story from ${x.who}`} aria-pressed={q === i} onClick={() => setQ(i)}><img src={x.img} alt="" /></button>)}
+              <button aria-label="Next story" onClick={() => setQ((q + 1) % QUOTES.length)}><ChevronRight size={20} /></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* DEMO */}
+      <section id="demo" className="demo">
+        <div className="wrap demo-in">
+          <div className="demo-copy" data-reveal>
+            <img src={art('demo-scene')} alt="A mentor helping a student understand a problem" loading="lazy" />
+            <h2>One class could change <span className="ul-wrap">how you learn.<Underline /></span></h2>
+            <p>Meet a GyanGuru mentor. Experience a real lesson. Decide if it feels right for you.</p>
+            <ul>{['No payment required.', 'Choose your learning goal.', 'No obligation to enrol.'].map((t) => <li key={t}><Check size={17} />{t}</li>)}</ul>
+          </div>
+          <form className="demo-form" onSubmit={submit} data-reveal>
+            {sent ? (
+              <div className="ok">
+                <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" /><path d="M24 41l11 11 22-24" /></svg>
+                <h3>Your free demo is reserved, {demo.name.split(' ')[0]}!</h3>
+                <p>{demo.goal} · {demo.slot}. A mentor will message you the class link. (Portfolio demo — nothing is booked.)</p>
+                <button type="button" className="btn ghost" onClick={() => setSent(false)}>Book another</button>
+              </div>
+            ) : (
+              <>
+                <h3>Book your free demo</h3>
+                <label>Student’s first name<input required value={demo.name} onChange={(e) => setDemo({ ...demo, name: e.target.value })} placeholder="e.g. Aarav" /></label>
+                <label>I’m interested in<div className="sel"><select value={demo.goal} onChange={(e) => setDemo({ ...demo, goal: e.target.value })}>{['JEE', 'NEET', 'Classes 6–12', 'Coding', 'Spoken English'].map((g) => <option key={g}>{g}</option>)}</select><ChevronDown size={16} /></div></label>
+                <fieldset><legend>Preferred demo slot</legend>
+                  <div className="slots">{['Saturday · 10:00 AM', 'Saturday · 4:00 PM', 'Sunday · 11:00 AM'].map((s) => <button type="button" key={s} className={demo.slot === s ? 'on' : ''} aria-pressed={demo.slot === s} onClick={() => setDemo({ ...demo, slot: s })}>{s}</button>)}</div>
+                </fieldset>
+                <button className="btn saffron wide" type="submit" disabled={sending}>{sending ? 'Reserving your demo…' : <>Reserve my free demo <ArrowUpRight size={17} /></>}</button>
+                <small>Interactive portfolio preview. Sample slots shown.</small>
+              </>
+            )}
           </form>
         </div>
       </section>
 
-      <footer className="foot"><div className="wrap foot-in"><b>GyanGuru</b><span>Classes 6–12 · JEE · NEET · Coding · Spoken English</span><span>A concept by Purnananda Mishra · fictional institute</span></div></footer>
+      {/* FAQ */}
+      <section id="faq" className="wrap faq">
+        <div data-reveal><h2>A few things you might be wondering.</h2><p>Can’t find your answer? Ask us during your free demo.</p></div>
+        <div className="acc" data-reveal>
+          {FAQ.map(([qq, a], i) => (
+            <div key={qq} className={'acc-i' + (faq === i ? ' open' : '')}>
+              <h3><button aria-expanded={faq === i} onClick={() => setFaq(faq === i ? -1 : i)}>{qq}<span className="plus" aria-hidden="true" /></button></h3>
+              <div className="acc-p"><div><p>{a}</p></div></div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer className="foot">
+        <div className="wrap foot-top">
+          <p className="foot-say">Stay curious.<br /><span>Go further.</span></p>
+          {[['Learn', ['School courses', 'JEE preparation', 'NEET preparation', 'Coding', 'Spoken English']], ['GyanGuru', ['About us', 'Mentors', 'Student stories', 'Scholarships']], ['Support', ['Contact', 'Help centre', 'FAQs', 'Free demo']], ['Legal', ['Privacy', 'Terms', 'Refund policy']]].map(([h, ls]) => (
+            <div key={h}><h4>{h}</h4>{ls.map((l) => <a key={l} href="#">{l}</a>)}</div>
+          ))}
+        </div>
+        <div className="wrap foot-mark" data-reveal><span className="outline">GyanGuru</span><img className="mascot" src={art('mascot-pencil')} alt="" loading="lazy" /></div>
+        <p className="wrap copy">© 2026 GyanGuru. An independent portfolio concept by Purnananda Mishra. Fictional institute.</p>
+      </footer>
+
+      <div className={'mbar' + (mbar ? ' show' : '')}><a href="#courses" className="btn sm">Start learning</a><a href="#demo" className="btn ghost sm">Free demo</a></div>
     </div>
   )
 }
