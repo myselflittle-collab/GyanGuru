@@ -1,7 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Sparkles } from 'lucide-react'
 import { art, COURSES, FAQ, FILTERS, GOALS, MENTORS, QUOTES, rupee, STAGES, WINS } from './data.js'
-import { useReveal } from './useReveal.js'
+import { gsap, scrollToEl } from './motion.js'
+import { Flip } from 'gsap/Flip'
+import { initScenes } from './fx/scenes.js'
+import PlaneJourney from './fx/PlaneJourney.jsx'
+import Footer from './fx/Footer.jsx'
+gsap.registerPlugin(Flip)
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -44,7 +49,14 @@ export default function App() {
   const avRef = useRef(null)
   const lenAt = useRef([])
   const avPos = useRef(0)
-  useReveal([shown])
+  const rootRef = useRef(null)
+  const flipState = useRef(null)
+  useEffect(() => initScenes(rootRef.current), [])
+  useLayoutEffect(() => {
+    const st = flipState.current; flipState.current = null
+    if (!st || reduced()) return
+    Flip.from(st, { duration: 0.4, ease: 'power3.inOut', absolute: true, onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.3, stagger: 0.06, delay: 0.1 }) })
+  }, [shown])
 
   useEffect(() => {
     const f = () => { setScrolled(window.scrollY > 10); setMbar(window.scrollY > 700) }
@@ -55,8 +67,8 @@ export default function App() {
   // course filter: fade out 100ms, swap, fade in 180ms
   const pickFilter = (f) => {
     if (f === filter) return
-    setFilter(f); setFading(true)
-    setTimeout(() => { setShown(f); setFading(false) }, reduced() ? 0 : 110)
+    flipState.current = reduced() ? null : Flip.getState('.course-in')   // cards glide to their new places
+    setFilter(f); setShown(f)
   }
   const list = shown === 'all' ? COURSES : COURSES.filter((c) => c.cat === shown)
 
@@ -100,7 +112,7 @@ export default function App() {
   const weekly = Math.round(hours * 5 * 10) / 10
   const weeksFor = (i) => Math.max(1, Math.round(G.weeks[i] * (2 / hours)))
   const totalWeeks = G.weeks.reduce((a, _, i) => a + weeksFor(i), 0)
-  const goCourses = () => { pickFilter(G.cat); document.getElementById('courses')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }) }
+  const goCourses = () => { pickFilter(G.cat); scrollToEl(document.getElementById('courses'), -92) }
 
   const submit = (e) => {
     e.preventDefault()
@@ -110,7 +122,8 @@ export default function App() {
   }
 
   return (
-    <div className="page">
+    <div className="page" ref={rootRef}>
+      <PlaneJourney />
       <a className="skip" href="#courses">Skip to courses</a>
       <header className={'top' + (scrolled ? ' scrolled' : '')}>
         <div className="wrap top-in">
@@ -147,8 +160,8 @@ export default function App() {
       </div>
 
       {/* COURSES */}
-      <section id="courses" className="wrap courses-sec">
-        <div className="head" data-reveal>
+      <section id="courses" className="wrap courses-sec" data-plane="right" data-plane-offset="30">
+        <div className="head">
           <div><h2>Find your next <span className="ul-wrap">breakthrough.<Underline /></span></h2><p>Prepare for an exam, strengthen your foundations or discover a skill that takes you further.</p></div>
         </div>
         <div className="filters" role="tablist" aria-label="Course categories">
@@ -157,7 +170,8 @@ export default function App() {
         </div>
         <div className={'grid' + (fading ? ' fading' : '')}>
           {list.map((c, i) => (
-            <article key={shown + c.id} className="course" data-reveal style={{ '--d': i * 60 + 'ms' }}>
+            <div key={c.id} className="course-in" data-flip-id={c.id}><article className="course" data-tilt>
+              <span className="spot" aria-hidden="true" />
               <div className="cover"><img src={c.img} alt="" loading="lazy" /><span className={'fmt ' + (c.fmt === 'Live batch' ? 'live-f' : '')}>{c.fmt}</span></div>
               <div className="c-body">
                 <h3>{c.title}</h3>
@@ -165,15 +179,15 @@ export default function App() {
                 <div className="c-foot"><span className="dur">{c.dur}</span><b>{rupee(c.price)}</b></div>
                 <a href="#demo" className="link">View curriculum <ArrowRight size={16} className="arr" /></a>
               </div>
-            </article>
+            </article></div>
           ))}
         </div>
       </section>
 
       {/* LEARNING ROUTE */}
-      <section className="route-sec">
+      <section id="planner" className="route-sec" data-plane="left" data-plane-offset="50">
         <div className="wrap route-in">
-          <div className="route-ctl" data-reveal>
+          <div className="route-ctl">
             <h2>Big goals need a <span className="ul-wrap">clear route.<Underline /></span></h2>
             <p>Tell us where you want to go. We’ll suggest a starting point and a learning routine.</p>
             <fieldset><legend>What are you preparing for?</legend>
@@ -187,7 +201,7 @@ export default function App() {
             <button className="btn saffron" onClick={goCourses}>Find courses for my goal <ArrowRight size={17} className="arr" /></button>
             <small className="disc">Example route, not a personalised academic assessment or a guarantee of exam performance.</small>
           </div>
-          <div className="route-map" data-reveal>
+          <div className="route-map">
             <svg viewBox="0 0 1000 420" className="map" role="group" aria-label="Learning route with four milestones">
               <path d={ROUTE} className="road-bg" />
               <path ref={pathRef} d={ROUTE} className="road" />
@@ -215,11 +229,11 @@ export default function App() {
       </section>
 
       {/* MENTORS */}
-      <section id="mentors" className="wrap mentors">
-        <div className="head" data-reveal><h2>Meet the minds behind your breakthroughs.</h2><p>Great teachers don’t just know the answer. They know how to help you find it. <span className="tag">Fictional sample profiles</span></p></div>
+      <section id="mentors" className="wrap mentors" data-plane="right" data-plane-offset="40">
+        <div className="head"><h2>Meet the minds behind your breakthroughs.</h2><p>Great teachers don’t just know the answer. They know how to help you find it. <span className="tag">Fictional sample profiles</span></p></div>
         <div className="m-grid">
           {MENTORS.map((m, i) => (
-            <article key={m.name} className="mentor" data-reveal style={{ '--d': i * 100 + 'ms' }}>
+            <article key={m.name} className="mentor">
               <div className="arch" style={{ background: m.bg }}><img src={m.img} alt={`Illustrated portrait of ${m.name}`} loading="lazy" /></div>
               <h3>{m.name}</h3><p className="m-sub">{m.sub}</p><p>{m.line}</p>
               <a href="#demo" className="link">Meet your mentor <ArrowRight size={16} className="arr" /></a>
@@ -229,14 +243,14 @@ export default function App() {
       </section>
 
       {/* WINS */}
-      <section id="stories" className="wins">
+      <section id="stories" className="wins" data-plane="left" data-plane-offset="40">
         <div className="wrap">
-          <div className="head" data-reveal><h2>Progress worth celebrating.</h2><p>Every learner has a different starting point. Every breakthrough matters. <span className="tag">Illustrative student journeys</span></p></div>
+          <div className="head"><h2>Progress worth celebrating.</h2><p>Every learner has a different starting point. Every breakthrough matters. <span className="tag">Illustrative student journeys</span></p></div>
           <div className="w-grid">
             {WINS.map((w, i) => (
-              <article key={w.big} className="win" data-reveal style={{ '--tilt': w.tilt + 'deg', '--d': i * 120 + 'ms' }}>
+              <article key={w.big} className="win">
                 <span className="pin" aria-hidden="true" />
-                <div className="big">{w.big}</div><small>{w.label}</small>
+                <div className="big">{/^\d+ → \d+$/.test(w.big) ? (() => { const [a, b] = w.big.split(' → '); return <>{a} <span className="arrw">→</span> <span data-count={b} data-from={a}>{a}</span></> })() : w.big}</div><small>{w.label}</small>
                 <h3>{w.title}</h3><p>{w.text}</p>
                 <Sparkles size={22} className="spark" aria-hidden="true" />
               </article>
@@ -246,9 +260,9 @@ export default function App() {
       </section>
 
       {/* HOW */}
-      <section className="wrap how">
-        <h2 data-reveal>Your next chapter starts here.</h2>
-        <div className="how-row" data-reveal>
+      <section className="wrap how" data-plane="right" data-plane-offset="30">
+        <h2>Your next chapter starts here.</h2>
+        <div className="how-row">
           <svg className="how-line" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M60 70 C 220 10, 330 120, 470 60 S 760 10, 870 70 S 1080 110, 1150 40" /></svg>
           {[['how-fit', 'Find your fit.', 'Choose a course that matches your goals and current level.'], ['how-mentor', 'Meet your mentor.', 'Attend a free demo and experience the teaching style.'], ['how-learn', 'Learn actively.', 'Watch, practise, ask questions and go deeper.'], ['how-improve', 'See yourself improve.', 'Review progress and celebrate your milestones.']].map(([img, t, s], i) => (
             <div key={t} className="how-step" style={{ '--d': 200 + i * 160 + 'ms' }}><img src={art(img)} alt="" loading="lazy" /><h3>{t}</h3><p>{s}</p></div>
@@ -257,24 +271,24 @@ export default function App() {
       </section>
 
       {/* PRICING */}
-      <section className="wrap pricing">
-        <div className="price-card" data-reveal>
+      <section className="wrap pricing" data-plane="left" data-plane-offset="20">
+        <div className="price-card">
           <h2>Great education.<br />Clear pricing.</h2>
           <p className="from">Self-paced courses from</p>
           <div className="amt">₹3,999<Underline /></div>
           <ul>{['Learn at your own pace', 'Guided lessons and exercises', 'Course-specific resources', 'Doubt support'].map((t) => <li key={t}><Check size={17} />{t}</li>)}</ul>
           <a href="#courses" className="link">View course fees <ArrowRight size={16} className="arr" /></a>
         </div>
-        <div className="scholar" data-reveal>
+        <div className="scholar">
           <div><h3>Potential shouldn’t have a price barrier.</h3><p>Explore scholarship opportunities and find out whether you qualify for reduced course fees.</p><a href="#faq" className="btn">Explore scholarships <ArrowUpRight size={16} /></a></div>
           <img src={art('scholar-door')} alt="" loading="lazy" />
         </div>
       </section>
 
       {/* TESTIMONIAL */}
-      <section className="wrap quote-sec">
-        <div className="head" data-reveal><h2>In their own words.</h2><span className="tag">Fictional testimonial examples</span></div>
-        <div className="quote" data-reveal>
+      <section className="wrap quote-sec" data-plane="right" data-plane-offset="30">
+        <div className="head"><h2>In their own words.</h2><span className="tag">Fictional testimonial examples</span></div>
+        <div className="quote">
           <img key={'p' + q} className="q-img" src={QUOTES[q].img} alt="" />
           <div className="q-body">
             <blockquote key={'q' + q}>“{QUOTES[q].q}”</blockquote>
@@ -289,15 +303,16 @@ export default function App() {
       </section>
 
       {/* DEMO */}
-      <section id="demo" className="demo">
+      <section id="demo" className="demo" data-plane="left" data-plane-offset="40">
         <div className="wrap demo-in">
-          <div className="demo-copy" data-reveal>
+          <div className="demo-copy">
+            <span className="doodle d1" aria-hidden="true">π</span><span className="doodle d2" aria-hidden="true">∑</span><span className="doodle d3" aria-hidden="true">E=mc²</span>
             <img src={art('demo-scene')} alt="A mentor helping a student understand a problem" loading="lazy" />
             <h2>One class could change <span className="ul-wrap">how you learn.<Underline /></span></h2>
             <p>Meet a GyanGuru mentor. Experience a real lesson. Decide if it feels right for you.</p>
             <ul>{['No payment required.', 'Choose your learning goal.', 'No obligation to enrol.'].map((t) => <li key={t}><Check size={17} />{t}</li>)}</ul>
           </div>
-          <form className="demo-form" onSubmit={submit} data-reveal>
+          <form className="demo-form" onSubmit={submit}>
             {sent ? (
               <div className="ok">
                 <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" /><path d="M24 41l11 11 22-24" /></svg>
@@ -322,9 +337,9 @@ export default function App() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="wrap faq">
-        <div data-reveal><h2>A few things you might be wondering.</h2><p>Can’t find your answer? Ask us during your free demo.</p></div>
-        <div className="acc" data-reveal>
+      <section id="faq" className="wrap faq" data-plane="right" data-plane-offset="40">
+        <div><h2>A few things you might be wondering.</h2><p>Can’t find your answer? Ask us during your free demo.</p></div>
+        <div className="acc">
           {FAQ.map(([qq, a], i) => (
             <div key={qq} className={'acc-i' + (faq === i ? ' open' : '')}>
               <h3><button aria-expanded={faq === i} onClick={() => setFaq(faq === i ? -1 : i)}>{qq}<span className="plus" aria-hidden="true" /></button></h3>
@@ -334,17 +349,7 @@ export default function App() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="foot">
-        <div className="wrap foot-top">
-          <p className="foot-say">Stay curious.<br /><span>Go further.</span></p>
-          {[['Learn', ['School courses', 'JEE preparation', 'NEET preparation', 'Coding', 'Spoken English']], ['GyanGuru', ['About us', 'Mentors', 'Student stories', 'Scholarships']], ['Support', ['Contact', 'Help centre', 'FAQs', 'Free demo']], ['Legal', ['Privacy', 'Terms', 'Refund policy']]].map(([h, ls]) => (
-            <div key={h}><h4>{h}</h4>{ls.map((l) => <a key={l} href="#">{l}</a>)}</div>
-          ))}
-        </div>
-        <div className="wrap foot-mark" data-reveal><span className="outline">GyanGuru</span><img className="mascot" src={art('mascot-pencil')} alt="" loading="lazy" /></div>
-        <p className="wrap copy">© 2026 GyanGuru. An independent portfolio concept by Purnananda Mishra. Fictional institute.</p>
-      </footer>
+      <Footer Logo={Logo} art={art} onCategory={(k) => pickFilter(k)} />
 
       <div className={'mbar' + (mbar ? ' show' : '')}><a href="#courses" className="btn sm">Start learning</a><a href="#demo" className="btn ghost sm">Free demo</a></div>
     </div>
