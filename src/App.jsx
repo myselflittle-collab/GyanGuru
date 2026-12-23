@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, PlayCircle, Sparkles, UserRound, X } from 'lucide-react'
 import { art, COURSES, FAQ, FILTERS, GOALS, MENTORS, QUOTES, rupee, STAGES, WINS } from './data.js'
 import { gsap, scrollToEl } from './motion.js'
 import { Flip } from 'gsap/Flip'
@@ -42,6 +42,9 @@ export default function App() {
   const [faq, setFaq] = useState(0)
   const [demo, setDemo] = useState({ name: '', goal: 'JEE', slot: 'Saturday · 10:00 AM' })
   const [sent, setSent] = useState(false)
+  const [card, setCard] = useState(false)
+  const [detail, setDetail] = useState(null)   // course detail drawer
+  const [openMod, setOpenMod] = useState(0)
   const [sending, setSending] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [mbar, setMbar] = useState(false)
@@ -176,8 +179,13 @@ export default function App() {
               <div className="c-body">
                 <h3>{c.title}</h3>
                 <p>{c.desc}</p>
-                <div className="c-foot"><span className="dur">{c.dur}</span><b>{rupee(c.price)}</b></div>
-                <a href="#demo" className="link">View curriculum <ArrowRight size={16} className="arr" /></a>
+                <ul className="c-attr">
+                  <li><CalendarDays size={14} />{c.weekly}</li>
+                  <li><PlayCircle size={14} />{c.rec}</li>
+                  <li><UserRound size={14} />{c.mentor}</li>
+                </ul>
+                <div className="c-foot"><span className="dur">{c.dur}</span><b>{rupee(c.price)}<small>{c.fee}</small></b></div>
+                <button type="button" className="link" onClick={() => { setOpenMod(0); setDetail(c) }}>View curriculum <ArrowRight size={16} className="arr" /></button>
               </div>
             </article></div>
           ))}
@@ -198,7 +206,18 @@ export default function App() {
               <span className="ticks"><i>30 min</i><i>2 hr</i><i>4 hr</i></span>
             </label>
             <div className="route-sum" aria-live="polite"><b>Your {G.label} route</b><span>{weekly} hours across five study days a week · about {totalWeeks} weeks</span></div>
-            <button className="btn saffron" onClick={goCourses}>Find courses for my goal <ArrowRight size={17} className="arr" /></button>
+            <div className="route-btns">
+              <button className="btn saffron" onClick={goCourses}>Find courses for my goal <ArrowRight size={17} className="arr" /></button>
+              <button className="btn ghost" onClick={() => setCard(true)}>Get my study card</button>
+            </div>
+            {card && (() => { const rc = COURSES.find((x) => x.cat === G.cat) || COURSES[0]; return (
+              <div className="study-card" key={goal + hours} role="status">
+                <button className="sc-x" onClick={() => setCard(false)} aria-label="Close study card"><X size={16} /></button>
+                <small>My study card · illustrative</small>
+                <b>{G.label} in about {totalWeeks} weeks</b>
+                <ul><li><Clock size={15} />{weekly} hours a week, five study days</li><li><CalendarDays size={15} />Starts with: {STAGES[0][0]}</li><li><BookOpen size={15} />Suggested course: {rc.title}</li></ul>
+                <button className="link" onClick={() => { setDemo((d) => ({ ...d, goal: rc.demo })); setSent(false); scrollToEl(document.getElementById('demo'), -80) }}>Book a free demo with this plan <ArrowRight size={15} className="arr" /></button>
+              </div>) })()}
             <small className="disc">Example route, not a personalised academic assessment or a guarantee of exam performance.</small>
           </div>
           <div className="route-map">
@@ -265,7 +284,7 @@ export default function App() {
         <div className="how-row">
           <svg className="how-line" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M60 70 C 220 10, 330 120, 470 60 S 760 10, 870 70 S 1080 110, 1150 40" /></svg>
           {[['how-fit', 'Find your fit.', 'Choose a course that matches your goals and current level.'], ['how-mentor', 'Meet your mentor.', 'Attend a free demo and experience the teaching style.'], ['how-learn', 'Learn actively.', 'Watch, practise, ask questions and go deeper.'], ['how-improve', 'See yourself improve.', 'Review progress and celebrate your milestones.']].map(([img, t, s], i) => (
-            <div key={t} className="how-step" style={{ '--d': 200 + i * 160 + 'ms' }}><img src={art(img)} alt="" loading="lazy" /><h3>{t}</h3><p>{s}</p></div>
+            <div key={t} className="how-step" style={{ '--d': 200 + i * 160 + 'ms' }}><div className="how-art"><img src={art(img)} alt="" loading="lazy" /><HowProp i={i} /></div><h3>{t}</h3><p>{s}</p></div>
           ))}
         </div>
       </section>
@@ -274,8 +293,9 @@ export default function App() {
       <section className="wrap pricing" data-plane="left" data-plane-offset="20">
         <div className="price-card">
           <h2>Great education.<br />Clear pricing.</h2>
-          <p className="from">Self-paced courses from</p>
-          <div className="amt">₹3,999<Underline /></div>
+          <p className="from"><b>Self-paced courses</b> · learn any time, lifetime access</p>
+          <div className="amt"><small>From</small> ₹3,999<Underline /></div>
+          <p className="live-note"><b>Live batches</b> from ₹2,499 · fixed weekly classes with a mentor. Every fee is one-time; EMI on courses over ₹15,000.</p>
           <ul>{['Learn at your own pace', 'Guided lessons and exercises', 'Course-specific resources', 'Doubt support'].map((t) => <li key={t}><Check size={17} />{t}</li>)}</ul>
           <a href="#courses" className="link">View course fees <ArrowRight size={16} className="arr" /></a>
         </div>
@@ -349,9 +369,80 @@ export default function App() {
         </div>
       </section>
 
+      <CourseDrawer c={detail} openMod={openMod} setOpenMod={setOpenMod} onClose={() => setDetail(null)} onDemo={(c) => { setDemo((d) => ({ ...d, goal: c.demo })); setSent(false); setDetail(null); setTimeout(() => scrollToEl(document.getElementById('demo'), -80), 380) }} />
       <Footer Logo={Logo} art={art} onCategory={(k) => pickFilter(k)} />
 
       <div className={'mbar' + (mbar ? ' show' : '')}><a href="#courses" className="btn sm">Start learning</a><a href="#demo" className="btn ghost sm">Free demo</a></div>
     </div>
   )
+}
+
+// Course detail drawer: overview, syllabus, mentor, schedule, resources and a demo CTA wired to the form
+function CourseDrawer({ c, openMod, setOpenMod, onClose, onDemo }) {
+  const [shown, setShown] = useState(null)
+  const panel = useRef(null), back = useRef(null)
+  useEffect(() => {
+    if (c) {
+      setShown(c)
+      requestAnimationFrame(() => {
+        if (!panel.current) return
+        window.__lenis?.stop()
+        gsap.fromTo(back.current, { opacity: 0 }, { opacity: 1, duration: 0.18 })
+        gsap.fromTo(panel.current, { xPercent: 100 }, { xPercent: 0, duration: reduced() ? 0 : 0.42, ease: 'power3.out' })
+        gsap.from(panel.current.querySelectorAll('.syl li'), { x: 18, opacity: 0, duration: 0.3, stagger: 0.05, delay: 0.2 })
+        panel.current.querySelector('.cd-x')?.focus()
+      })
+    } else if (shown && panel.current) {
+      window.__lenis?.start()
+      gsap.to(back.current, { opacity: 0, duration: 0.18 })
+      gsap.to(panel.current, { xPercent: 100, duration: 0.3, ease: 'power2.in', onComplete: () => setShown(null) })
+    }
+  }, [c])
+  useEffect(() => {
+    const k = (e) => e.key === 'Escape' && c && onClose()
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  }, [c])
+  if (!shown) return null
+  const s = shown
+  return (
+    <div className="cd" role="dialog" aria-modal="true" aria-label={s.title + ' curriculum'}>
+      <div className="cd-back" ref={back} onClick={onClose} />
+      <aside className="cd-panel" ref={panel} data-lenis-prevent>
+        <button className="cd-x" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        <div className="cd-cover"><img src={s.img} alt="" /><span className={'fmt ' + (s.fmt === 'Live batch' ? 'live-f' : '')}>{s.fmt}</span></div>
+        <h3>{s.title}</h3>
+        <p className="cd-lead">{s.desc}</p>
+        <div className="cd-facts">
+          <div><Clock size={16} /><b>{s.dur}</b><small>Duration</small></div>
+          <div><CalendarDays size={16} /><b>{s.weekly}</b><small>Schedule</small></div>
+          <div><PlayCircle size={16} /><b>{s.rec}</b><small>Format</small></div>
+        </div>
+        <h4><BookOpen size={17} /> Syllabus</h4>
+        <ol className="syl">{s.syl.map((m, i) => (
+          <li key={m} className={openMod === i ? 'on' : ''}><button onClick={() => setOpenMod(openMod === i ? -1 : i)} aria-expanded={openMod === i}><span>{String(i + 1).padStart(2, '0')}</span>{m}<ChevronDown size={16} /></button>
+            <p>Module {i + 1} · guided lessons, worked examples and a short checkpoint quiz before you move on.</p></li>
+        ))}</ol>
+        <h4><UserRound size={17} /> Your mentor</h4>
+        <p className="cd-mentor">{s.mentor}</p>
+        <h4><Sparkles size={17} /> Included</h4>
+        <ul className="cd-inc">{s.res.map((r) => <li key={r}><Check size={16} />{r}</li>)}</ul>
+        <div className="cd-buy">
+          <div><b>{rupee(s.price)}</b><small>{s.fee} · sample fee</small></div>
+          <button className="btn" onClick={() => onDemo(s)}>Book a free demo for this course <ArrowRight size={17} /></button>
+        </div>
+        <p className="cd-note">Fictional course for a portfolio concept — nothing is sold or booked.</p>
+      </aside>
+    </div>
+  )
+}
+
+// one small hand-drawn prop per comic frame: a star found, a book opening, a pencil mark, a bulb lighting up
+function HowProp({ i }) {
+  const P = [
+    <g key="s"><path className="draw" d="M30 8 L34 22 L48 26 L34 30 L30 44 L26 30 L12 26 L26 22 Z" fill="#FFE6A6" stroke="#FFB52E" strokeWidth="2" strokeLinejoin="round" /></g>,
+    <g key="b"><path className="pg l" d="M30 40 L8 34 L8 12 L30 18 Z" fill="#fff" stroke="#5B4BDB" strokeWidth="2" strokeLinejoin="round" /><path className="pg r" d="M30 40 L52 34 L52 12 L30 18 Z" fill="#fff" stroke="#5B4BDB" strokeWidth="2" strokeLinejoin="round" /></g>,
+    <g key="p"><path className="draw" d="M6 38 C 12 26, 18 44, 24 32 S 36 26, 40 34 S 50 30, 54 24" fill="none" stroke="#FF9F1C" strokeWidth="3" strokeLinecap="round" /></g>,
+    <g key="r"><path className="draw" d="M30 4 L30 14 M10 12 L17 19 M50 12 L43 19" fill="none" stroke="#FFB52E" strokeWidth="3" strokeLinecap="round" /><circle cx="30" cy="34" r="11" fill="#FFE6A6" stroke="#FFB52E" strokeWidth="2" /></g>,
+  ]
+  return <svg className={'prop prop-' + i} viewBox="0 0 60 50" aria-hidden="true">{P[i % 4]}</svg>
 }

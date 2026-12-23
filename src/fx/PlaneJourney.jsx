@@ -13,7 +13,7 @@ export default function PlaneJourney() {
     if (reduced()) return
     const page = host.current.parentElement
     const svg = host.current.querySelector('svg'), done = svg.querySelector('.pr-done'), todo = svg.querySelector('.pr-todo')
-    const plane = host.current.querySelector('.plane'), wps = host.current.querySelector('.wps'), maskRect = svg.querySelector('.prm')
+    const trail = svg.querySelector('.pr-trail'), plane = host.current.querySelector('.plane'), wps = host.current.querySelector('.wps'), maskRect = svg.querySelector('.prm')
     let L = 0, samples = [], marks = [], launched = false, finale = null
     const build = () => {
       const W = document.documentElement.clientWidth, H = page.scrollHeight, top = page.getBoundingClientRect().top + scrollY
@@ -54,10 +54,20 @@ export default function PlaneJourney() {
       const p = done.getPointAtLength(Math.max(1, s)), q = done.getPointAtLength(Math.max(0, s - 8))
       let ang = Math.atan2(p.y - q.y, p.x - q.x) * 180 / Math.PI
       const bank = gsap.utils.clamp(-12, 12, (ang - lastAng) * 3); lastAng = ang
-      gsap.set(plane, { x: p.x - 22, y: p.y - 20, rotation: ang + bank })
+      gsap.set(plane, { x: p.x - 26, y: p.y - 22, rotation: ang + bank })
+      // fading 44px trail behind the plane
+      const tr = []; for (let k = 0; k <= 44; k += 4) { const t = done.getPointAtLength(Math.max(0, s - k)); tr.push(`${k ? 'L' : 'M'}${t.x.toFixed(1)} ${t.y.toFixed(1)}`) }
+      trail.setAttribute('d', tr.join(' ')); trail.style.opacity = host.current.classList.contains('in-finale') ? 0 : 1
       // visited route + waypoints
       maskRect.setAttribute('height', Math.max(0, p.y + 4))
-      wps.querySelectorAll('.wp').forEach((w, k) => w.classList.toggle('on', marks[k] && s >= marks[k].s - 6))
+      wps.querySelectorAll('.wp').forEach((w, k) => {
+        const on = marks[k] && s >= marks[k].s - 6
+        if (on && !w.classList.contains('on') && launched) {   // landing: 36px saffron ripple and a 4px settle
+          w.classList.remove('rip'); void w.offsetWidth; w.classList.add('rip')
+          gsap.fromTo(plane.querySelector('.shape'), { y: 4 }, { y: 0, duration: 0.5, ease: 'elastic.out(1, 0.5)' })
+        }
+        w.classList.toggle('on', on)
+      })
     }
     const update = (instant) => {
       if (!L || !launched) return
@@ -68,14 +78,15 @@ export default function PlaneJourney() {
       else { gsap.killTweensOf(state); state.s = L; wps.querySelectorAll('.wp').forEach((w) => w.classList.add('on')); maskRect.setAttribute('height', svg.viewBox.baseVal.height) }
       // Act III: past the route's end the plane heads for the wordmark and becomes a star
       if (finale) {
-        const k = gsap.utils.clamp(0, 1, (y - finale.yStart) / 300)
+        const k = gsap.utils.clamp(0, 1, (y - finale.yStart) / 280)
         host.current.classList.toggle('in-finale', k > 0)
+        document.querySelector('.foot')?.classList.toggle('lit', k > 0.95)
         if (k > 0) {
           const end = done.getPointAtLength(L)
-          gsap.to(plane, { x: gsap.utils.interpolate(end.x, finale.x, Math.min(1, k * 1.6)) - 22, y: gsap.utils.interpolate(end.y, finale.y, Math.min(1, k * 1.6)) - 20, rotation: gsap.utils.interpolate(lastAng, 0, k), duration: 0.5, overwrite: true })
+          gsap.to(plane, { x: gsap.utils.interpolate(end.x, finale.x, Math.min(1, k * 1.6)) - 26, y: gsap.utils.interpolate(end.y, finale.y, Math.min(1, k * 1.6)) - 22, rotation: gsap.utils.interpolate(lastAng, 0, k), duration: 0.5, overwrite: true })
           gsap.to(plane.querySelector('.shape'), { scaleY: k < 0.5 ? 1 : 1 - (k - 0.5) * 2, opacity: k < 0.65 ? 1 : 0, duration: 0.3, overwrite: true })
           gsap.to(plane.querySelector('.star'), { scale: k < 0.6 ? 0 : (k - 0.6) / 0.4, rotation: k * 90, opacity: k < 0.6 ? 0 : 1, duration: 0.3, overwrite: true })
-          gsap.to(plane.querySelector('.pulse'), { scale: k > 0.8 ? 1 + (k - 0.8) * 8 : 0, opacity: k > 0.8 ? 1 - (k - 0.8) * 4.5 : 0, duration: 0.3, overwrite: true })
+          gsap.to(plane.querySelector('.pulse'), { scale: k > 0.8 ? 1 + (k - 0.8) * 10 : 0, opacity: k > 0.8 ? 1 - (k - 0.8) * 4.5 : 0, duration: 0.3, overwrite: true })
           document.querySelector('.foot')?.dispatchEvent(new CustomEvent('awaken', { detail: { k, x: finale.x, y: finale.y - (document.querySelector('.foot').getBoundingClientRect().top + scrollY - (page.getBoundingClientRect().top + scrollY)) } }))
         } else {
           gsap.set(plane.querySelector('.shape'), { scaleY: 1, opacity: 1 }); gsap.set(plane.querySelector('.star'), { scale: 0, opacity: 0 })
@@ -103,7 +114,7 @@ export default function PlaneJourney() {
   }, [])
   return (
     <div ref={host} className="plane-journey" aria-hidden="true">
-      <svg preserveAspectRatio="none"><defs><mask id="prm" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect className="prm" x="0" y="0" width="0" height="0" fill="#fff" /></mask></defs><path className="pr-todo" /><path className="pr-done" mask="url(#prm)" /></svg>
+      <svg preserveAspectRatio="none"><defs><mask id="prm" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect className="prm" x="0" y="0" width="0" height="0" fill="#fff" /></mask></defs><path className="pr-todo" /><path className="pr-done" mask="url(#prm)" /><path className="pr-trail" /></svg>
       <div className="wps" />
       <div className="plane"><span className="pulse" /><span className="shape" /><svg className="star" viewBox="-20 -20 40 40"><path d="M0 -18 L4 -4 L18 0 L4 4 L0 18 L-4 4 L-18 0 L-4 -4 Z" /></svg></div>
     </div>
